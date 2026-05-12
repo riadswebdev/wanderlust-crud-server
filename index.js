@@ -1,0 +1,133 @@
+require("dotenv").config();
+const express = require("express");
+const { MongoClient, ServerApiVersion, ObjectId } = require("mongodb");
+const cors = require("cors");
+
+const app = express();
+const port = process.env.PORT || 9000;
+
+app.use(cors());
+app.use(express.json());
+
+const uri = process.env.MONGO_URI;
+if (!uri) {
+  console.error("Missing MONGO_URI in .env");
+  process.exit(1);
+}
+
+const client = new MongoClient(uri, {
+  serverApi: {
+    version: ServerApiVersion.v1,
+    strict: true,
+    deprecationErrors: true,
+  },
+});
+
+app.get("/", (req, res) => {
+  res.send("Hello, World!");
+});
+
+async function startServer() {
+  try {
+    await client.connect();
+
+    // const collection = client.db("wanderlust").collection("destinations");
+    const db = client.db("wanderlust");
+    const destinationCollection = db.collection("destinations");
+
+    // get all destinations
+    app.get("/destination", async (req, res) => {
+      try {
+        const destinations = await destinationCollection.find({}).toArray();
+        res.json(destinations);
+      } catch (err) {
+        console.error("Error fetching destinations:", err);
+        res.status(500).json({ error: "Failed to fetch destinations" });
+      }
+    });
+
+    // get single destination by id
+    app.get("/destination/:id", async (req, res) => {
+      try {
+        const id = req.params.id;
+        const destination = await destinationCollection.findOne({
+          _id: new ObjectId(id),
+        });
+        if (!destination) {
+          return res.status(404).json({ error: "Destination not found" });
+        }
+        res.json(destination);
+      } catch (err) {
+        console.error("Error fetching destination:", err);
+        res.status(500).json({ error: "Failed to fetch destination" });
+      }
+    });
+
+    // add new destination
+    app.post("/destination", async (req, res) => {
+      try {
+        const destination = req.body;
+        const result = await destinationCollection.insertOne(destination);
+        res
+          .status(201)
+          .json({ message: "Destination added", id: result.insertedId });
+      } catch (err) {
+        console.error("Error adding destination:", err);
+        res.status(500).json({ error: "Failed to add destination" });
+      }
+    });
+
+    // update existing destination
+    app.patch("/destination/:id", async (req, res) => {
+      try {
+        const id = req.params.id;
+        const updateDestination = req.body;
+        console.log(
+          "Updating destination with ID:",
+          id,
+          "Data:",
+          updateDestination,
+        );
+        const result = await destinationCollection.updateOne(
+          { _id: new ObjectId(id) },
+          { $set: updateDestination },
+        );
+        if (result.matchedCount === 0) {
+          return res.status(404).json({ error: "Destination not found" });
+        }
+        res.json({ message: "Destination updated" });
+      } catch (error) {
+        console.error("Error updating destination:", error);
+        res.status(500).json({ error: "Failed to update destination" });
+      }
+    });
+
+    app.delete("/destination/:id", async (req, res) => {
+      try {
+        const id = req.params.id;
+        const result = await destinationCollection.deleteOne({
+          _id: new ObjectId(id),
+        });
+        if (result.deletedCount === 0) {
+          return res.status(404).json({ error: "Destination not found" });
+        }
+        res.json({ message: "Destination deleted" });
+      } catch (error) {
+        console.error("Error deleting destination:", error);
+        res.status(500).json({ error: "Failed to delete destination" });
+      }
+    });
+
+    await client.db("admin").command({ ping: 1 });
+    // console.log("MongoDB connected!");
+
+    app.listen(port, () => {
+      console.log(`Server is running on http://localhost:${port}`);
+    });
+  } catch (err) {
+    console.error("Failed to connect to MongoDB:", err);
+    process.exit(1);
+  }
+}
+
+startServer();
