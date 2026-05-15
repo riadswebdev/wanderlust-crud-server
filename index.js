@@ -49,17 +49,6 @@ async function startServer() {
       }
     });
 
-    try {
-      const destination = req.body;
-      const result = await destinationCollection.insertOne(destination);
-      res
-        .status(201)
-        .json({ message: "Destination added", id: result.insertedId });
-    } catch (err) {
-      console.error("Error adding destination:", err);
-      res.status(500).json({ error: "Failed to add destination" });
-    }
-
     // get all destinations
     app.get("/destination", async (req, res) => {
       try {
