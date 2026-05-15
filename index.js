@@ -36,6 +36,7 @@ async function startServer() {
     const destinationCollection = db.collection("destinations");
     const bookingCollection = db.collection("bookings");
 
+    // add data in booking collection
     app.post("/booking", async (req, res) => {
       try {
         const bookingData = req.body;
@@ -45,6 +46,23 @@ async function startServer() {
           .json({ message: "Booking Success", id: result.insertedId });
       } catch (err) {
         console.log("Error fetching Booking data");
+        res.status(500).json({ error: "Failed to fetch booking data" });
+      }
+    });
+
+    // get single data from booking collection
+    app.get("/booking/:userId", async (req, res) => {
+      try {
+        const { userId } = req.params;
+        const result = await bookingCollection.findOne({ userId });
+        if (result.length === 0) {
+          return res.status(404).json({
+            error: "Booking data not found",
+          });
+        }
+        res.json(result);
+      } catch (err) {
+        console.error("Error fetching Booking data", err);
         res.status(500).json({ error: "Failed to fetch booking data" });
       }
     });
