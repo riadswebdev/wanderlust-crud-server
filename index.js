@@ -34,6 +34,31 @@ async function startServer() {
     // const collection = client.db("wanderlust").collection("destinations");
     const db = client.db("wanderlust");
     const destinationCollection = db.collection("destinations");
+    const bookingCollection = db.collection("bookings");
+
+    app.post("/booking", async (req, res) => {
+      try {
+        const bookingData = req.body;
+        const result = await bookingCollection.insertOne(bookingData);
+        res
+          .status(201)
+          .json({ message: "Booking Success", id: result.insertedId });
+      } catch (err) {
+        console.log("Error fetching Booking data");
+        res.status(500).json({ error: "Failed to fetch booking data" });
+      }
+    });
+
+    try {
+      const destination = req.body;
+      const result = await destinationCollection.insertOne(destination);
+      res
+        .status(201)
+        .json({ message: "Destination added", id: result.insertedId });
+    } catch (err) {
+      console.error("Error adding destination:", err);
+      res.status(500).json({ error: "Failed to add destination" });
+    }
 
     // get all destinations
     app.get("/destination", async (req, res) => {
