@@ -54,13 +54,16 @@ async function startServer() {
     app.get("/booking/:userId", async (req, res) => {
       try {
         const { userId } = req.params;
-        const result = await bookingCollection.findOne({ userId });
+        const result = await bookingCollection.find({ userId }).toArray();
         if (result.length === 0) {
-          return res.status(404).json({
-            error: "Booking data not found",
+          return res.status(200).json({
+            message: "No booking data found",
+            data: [],
           });
         }
-        res.json(result);
+        res
+          .status(200)
+          .json({ message: "Booking data fetched successfully", data: result });
       } catch (err) {
         console.error("Error fetching Booking data", err);
         res.status(500).json({ error: "Failed to fetch booking data" });
