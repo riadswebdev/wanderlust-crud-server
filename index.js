@@ -45,7 +45,7 @@ async function startServer() {
           .status(201)
           .json({ message: "Booking Success", id: result.insertedId });
       } catch (err) {
-        console.log("Error fetching Booking data");
+        console.error("Error adding booking data:", err);
         res.status(500).json({ error: "Failed to fetch booking data" });
       }
     });
@@ -67,6 +67,28 @@ async function startServer() {
       } catch (err) {
         console.error("Error fetching Booking data", err);
         res.status(500).json({ error: "Failed to fetch booking data" });
+      }
+    });
+
+    // delete data from booking collection
+    app.delete("/booking/:bookingId", async (req, res) => {
+      try {
+        const { bookingId } = req.params;
+        if (!ObjectId.isValid(bookingId)) {
+          return res.status(400).json({ error: "Invalid booking id" });
+        }
+        const result = await bookingCollection.deleteOne({
+          _id: new ObjectId(bookingId),
+        });
+        if (result.deletedCount === 0) {
+          return res.status(404).json({ error: "Booking data not found" });
+        }
+        res.status(200).json({
+          message: "Booking data deleted successfully",
+        });
+      } catch (err) {
+        console.error("Error deleting Booking data:", err);
+        res.status(500).json({ error: "Failed to delete Booking data" });
       }
     });
 
@@ -140,13 +162,20 @@ async function startServer() {
     app.delete("/destination/:id", async (req, res) => {
       try {
         const id = req.params.id;
+        if (!ObjectId.isValid(id)) {
+          return res.status(400).json({
+            error: "Invalid destination id",
+          });
+        }
         const result = await destinationCollection.deleteOne({
           _id: new ObjectId(id),
         });
         if (result.deletedCount === 0) {
           return res.status(404).json({ error: "Destination not found" });
         }
-        res.json({ message: "Destination deleted" });
+        res.status(200).json({
+          message: "destination deleted successfully",
+        });
       } catch (error) {
         console.error("Error deleting destination:", error);
         res.status(500).json({ error: "Failed to delete destination" });
