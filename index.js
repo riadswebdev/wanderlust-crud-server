@@ -27,6 +27,11 @@ app.get("/", (req, res) => {
   res.send("Hello, World!");
 });
 
+const verifyToken = (req, res, next) => {
+  const token = req.headers?.authorization;
+  console.log(token);
+};
+
 async function startServer() {
   try {
     await client.connect();
@@ -51,7 +56,7 @@ async function startServer() {
     });
 
     // get single data from booking collection
-    app.get("/booking/:userId", async (req, res) => {
+    app.get("/booking/:userId", verifyToken, async (req, res) => {
       try {
         const { userId } = req.params;
         const result = await bookingCollection.find({ userId }).toArray();
@@ -121,18 +126,27 @@ async function startServer() {
     });
 
     // add new destination
-    app.post("/destination", async (req, res) => {
-      try {
-        const destination = req.body;
-        const result = await destinationCollection.insertOne(destination);
-        res
-          .status(201)
-          .json({ message: "Destination added", id: result.insertedId });
-      } catch (err) {
-        console.error("Error adding destination:", err);
-        res.status(500).json({ error: "Failed to add destination" });
-      }
-    });
+    app.post(
+      "/destination",
+      (req, res, next) => {
+        const token = req.headers?.authorization; 
+
+        console.log(token,"token received in server");
+        next()
+      },
+      async (req, res) => {
+        try {
+          const destination = req.body;
+          const result = await destinationCollection.insertOne(destination);
+          res
+            .status(201)
+            .json({ message: "Destination added", id: result.insertedId });
+        } catch (err) {
+          console.error("Error adding destination:", err);
+          res.status(500).json({ error: "Failed to add destination" });
+        }
+      },
+    );
 
     // update existing destination
     app.patch("/destination/:id", async (req, res) => {
